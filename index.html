@@ -87,7 +87,22 @@
       </div>
 
       <div v-else>
-        <div v-for="lesson in sortedPriceDesc" :key="lesson.id">
+
+        <label>Sort by:</label>
+        <select v-model="sortAttribute">
+          <option value="subject">Subject</option>
+          <option value="location">Location</option>
+          <option value="price">Price</option>
+          <option value="availability">Spaces</option>
+        </select>
+
+        <label>Order:</label>
+        <select v-model="sortOrder">
+          <option value="asc">Ascending</option>
+          <option value="desc">Descending</option>
+        </select>
+
+        <div v-for="lesson in sortedLessons" :key="lesson.id">
           <br />
 
           <i :class="lesson.icon" style="font-size: 40px"></i>
@@ -99,12 +114,12 @@
           <p>{{ lesson.location }}</p>
 
           <p>{{ lesson.availability }}</p>
-          
+
           <img
           :src="'http://localhost:3000' + lesson.image"
           :alt="lesson.subject"
           style="width: 300px; height: 170px; object-fit: cover;"
-        />
+          />
 
           <button @click="addLesson(lesson)" :disabled="!canAddToCart(lesson)">
             Add To Cart
@@ -136,6 +151,8 @@
             lastName: "",
             phoneNumber: "",
             orderSubmitted: false,
+            sortAttribute: "subject",
+            sortOrder: "asc",
           };
         },
 
@@ -162,7 +179,87 @@
             return [...this.lessons].sort(compare);
           },
 
-          // Cart length
+          sortedSubjectAsc() {
+          return [...this.lessons].sort((a, b) =>
+              a.subject.localeCompare(b.subject)
+          );
+          },
+
+      sortedSubjectDesc() {
+          return [...this.lessons].sort((a, b) =>
+              b.subject.localeCompare(a.subject)
+          );
+          },
+
+      sortedLocationAsc() {
+        return [...this.lessons].sort((a, b) =>
+        a.location.localeCompare(b.location)
+          );
+          },
+
+      sortedLocationDesc() {
+        return [...this.lessons].sort((a, b) =>
+        b.location.localeCompare(a.location)
+          );
+          },
+
+      sortedAvailabilityAsc() {
+        function compare(a, b) {
+        if (a.availability > b.availability) return 1;
+        else if (a.availability < b.availability) return -1;
+        else return 0;
+          }
+
+        return [...this.lessons].sort(compare);
+      },
+
+      sortedAvailabilityDesc() {
+      function compare(a, b) {
+        if (a.availability < b.availability) return 1;
+        else if (a.availability > b.availability) return -1;
+        else return 0;
+      }
+
+    return [...this.lessons].sort(compare);
+    },
+
+          sortedLessons() {
+            if (this.sortAttribute === "price") {
+              if (this.sortOrder === "asc") {
+                return this.sortedPriceAsc;
+              } else {
+                return this.sortedPriceDesc;
+              }
+            }
+
+            if (this.sortAttribute === "subject") {
+              if (this.sortOrder === "asc") {
+                return this.sortedSubjectAsc;
+              } else {
+                return this.sortedSubjectDesc;
+              }
+            }
+
+            if (this.sortAttribute === "location") {
+              if (this.sortOrder === "asc") {
+                return this.sortedLocationAsc;
+              } else {
+                return this.sortedLocationDesc;
+              }
+            }
+
+            if (this.sortAttribute === "availability") {
+              if (this.sortOrder === "asc") {
+                return this.sortedAvailabilityAsc;
+              } else {
+                return this.sortedAvailabilityDesc;
+              }
+            }
+
+            return this.lessons;
+          },
+
+                // Cart length
           cartLength() {
             let total = 0;
 
@@ -282,15 +379,15 @@
               this.isPhoneValid
             );
           },
-          
+
           async updateAvailability(){
             for (const item of this.cart){
               const lesson=this.lessons.find(lesson=>lesson.id===item.id);
               if (!lesson) {
                throw new Error(`Lesson with ID ${item.id} not found`);
-                
+
               }
-            
+
               const response=await fetch(`http://localhost:3000/lessons/${lesson.id}`,{
                 method:'PUT',
                 headers:{
@@ -301,8 +398,8 @@
             if (!response.ok) {
             throw new Error("Failed to update lesson availability");
           }
-            
-            
+
+
             }
           },
 
@@ -347,7 +444,7 @@
           console.error("Error:", error);
       });
       },
- 
+
         },
       });
 
