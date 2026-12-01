@@ -87,6 +87,17 @@
       </div>
 
       <div v-else>
+        <label>Search:</label>
+
+        <input
+          type="text"
+          v-model="searchQuery"
+          placeholder="Search lessons..."
+          @keyup.enter="searchLessons"
+        />
+
+        <button @click="searchLessons">Search</button>
+        <button @click="clearSearch">Clear</button>
 
         <label>Sort by:</label>
         <select v-model="sortAttribute">
@@ -102,8 +113,12 @@
           <option value="desc">Descending</option>
         </select>
 
-        <div v-for="lesson in sortedLessons" :key="lesson.id">
-          <br />
+        <p v-if="displayedLessons.length === 0">
+          No lessons found.
+        </p>
+
+        <div v-for="lesson in displayedLessons" :key="lesson.id">   
+                 <br />
 
           <i :class="lesson.icon" style="font-size: 40px"></i>
 
@@ -153,6 +168,8 @@
             orderSubmitted: false,
             sortAttribute: "subject",
             sortOrder: "asc",
+            searchQuery: "",
+            searchResults: null,
           };
         },
 
@@ -258,6 +275,15 @@
 
             return this.lessons;
           },
+          displayedLessons() {
+            if (this.searchResults === null) {
+              return this.sortedLessons;
+            }
+
+            return this.sortedLessons.filter(lesson =>
+              this.searchResults.includes(lesson.id)
+            );
+          },
 
                 // Cart length
           cartLength() {
@@ -314,6 +340,30 @@
               console.error("Error fetching lessons:", error);
             }
           },
+
+            async searchLessons() {
+              try {
+                const url = `http://localhost:3000/lessons/search?q=${encodeURIComponent(this.searchQuery)}`;
+
+                const response = await fetch(url);
+
+                if (!response.ok) {
+                  throw new Error("Failed to search lessons");
+                }
+
+                const results = await response.json();
+
+                this.searchResults = results.map(lesson => lesson.id);
+
+              } catch (error) {
+                console.error("Error searching lessons:", error);
+              }
+            },
+
+            clearSearch() {
+              this.searchQuery = "";
+              this.searchResults = null;
+            },
 
           canAddToCart(lesson) {
             if (lesson.availability <= 0) {
