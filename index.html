@@ -3,164 +3,245 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="stylesheet" href="style.css" />
+    <title>After School Lessons</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
 
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css"
     />
+    <link rel="stylesheet" href="style.css" />
 
     <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
-
-    <title>Document</title>
   </head>
 
   <body>
-    <div id="afterSchoolLesson">
-      <h1>{{ message }}</h1>
-
-      <div v-if="showCart">
-        <h2>Cart</h2>
-
-        <table border="1" cellpadding="10">
-          <thead>
-            <tr>
-              <th>Lesson</th>
-              <th>Price</th>
-              <th>Quantity</th>
-              <th>Subtotal</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            <tr v-for="lesson in cart" :key="lesson.id">
-              <td>{{ lesson.subject }}</td>
-              <td>{{ lesson.price }}</td>
-              <td>{{ lesson.quantity }}</td>
-              <td>{{ lesson.price * lesson.quantity }}</td>
-              <td><button @click="removeLesson(lesson)">Remove</button></td>
-            </tr>
-          </tbody>
-        </table>
-
-        <p>Total Price: {{ calcPrice(cart) }}</p>
-
-        <h1>Checkout Details</h1>
-        <form @submit.prevent="checkout">
-          <label for="firstName">First Name:</label>
-          <input type="text" id="firstName" v-model="firstName" />
-
-          <p v-if="firstName && !isFirstNameValid" style="color: red">
-            First name must contain only letters.
-          </p>
-
-          <br /><br />
-
-          <label for="lastName">Last Name:</label>
-          <input type="text" id="lastName" v-model="lastName" />
-
-          <p v-if="lastName && !isLastNameValid" style="color: red">
-            Last name must contain only letters.
-          </p>
-
-          <br /><br />
-
-          <label for="phoneNumber">Phone Number:</label>
-          <input type="text" id="phoneNumber" v-model="phoneNumber" />
-
-          <p v-if="phoneNumber && !isPhoneValid" style="color: red">
-            Please enter a valid 8-digit phone number.
-          </p>
-
-          <br /><br />
-
-          <button type="submit" :disabled="!canCheckout">
-            {{isSubmitting ? 'Processing...' : 'Checkout'}}
-          </button>
-        </form>
-
-        <p v-if="orderSubmitted" style="color: green">
-          Order submitted successfully!
-        </p>
-        <br />
-        <button @click="toggleShowCart">Continue Shopping</button>
-      </div>
-
-      <div v-else>
-        <label>Search:</label>
-
-        <input
-          type="text"
-          v-model="searchQuery"
-          placeholder="Search lessons..."
-          @keyup.enter="searchLessons"
-        />
-
-        <button @click="searchLessons">Search</button>
-        <button @click="clearSearch">Clear</button>
-
-        <label>Select Teacher:</label>
-        <select v-model="selectedTeacher" @change="fetchTeacherLessons">
-          <option value="">All Teachers</option>
-          <option
-            v-for="teacher in teachers"
-            :key="teacher.id"
-            :value="teacher.id"
-          >
-            {{ teacher.firstName }} {{ teacher.lastName }}
-          </option>
-        </select>
-
-        <label>Sort by:</label>
-        <select v-model="sortAttribute">
-          <option value="subject">Subject</option>
-          <option value="location">Location</option>
-          <option value="price">Price</option>
-          <option value="availability">Spaces</option>
-        </select>
-
-        <label>Order:</label>
-        <select v-model="sortOrder">
-          <option value="asc">Ascending</option>
-          <option value="desc">Descending</option>
-        </select>
-
-        <p v-if="displayedLessons.length === 0">No lessons found.</p>
-
-        <div v-for="lesson in displayedLessons" :key="lesson.id">
-          <br />
-
-          <i :class="lesson.icon" style="font-size: 40px"></i>
-
-          <h2>{{ lesson.subject }}</h2>
-
-          <p>{{ lesson.price }}</p>
-
-          <p>{{ lesson.location }}</p>
-
-          <p>{{ lesson.availability }}</p>
-
-          <img
-            :src="'http://localhost:3000' + lesson.image"
-            :alt="lesson.subject"
-            style="width: 300px; height: 170px; object-fit: cover"
-          />
-
-          <button @click="addLesson(lesson)" :disabled="!canAddToCart(lesson)">
-            Add To Cart
-          </button>
-
-          <br />
-        </div>
-
-        <br /><br />
-
-        <button @click="toggleShowCart" :disabled="cartLength === 0">
-          <i class="fa fa-shopping-cart"></i>
-          Cart ({{ cartLength }})
+    <div id="afterSchoolLesson" class="app">
+      <header class="site-header">
+        <h1 class="site-title">{{ message }}</h1>
+        <button
+          class="btn btn-ghost btn-sm theme-toggle"
+          @click="toggleTheme"
+          :aria-label="theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
+        >
+          <i :class="theme === 'dark' ? 'fa fa-sun-o' : 'fa fa-moon-o'"></i>
         </button>
-      </div>
+      </header>
+
+      <!-- cart page -->
+      <main v-if="showCart" class="page">
+        <section class="panel">
+          <h2 class="panel-title">Cart</h2>
+
+          <div class="table-wrap">
+            <table class="cart-table">
+              <thead>
+                <tr>
+                  <th>Lesson</th>
+                  <th class="num">Price</th>
+                  <th class="num">Quantity</th>
+                  <th class="num">Subtotal</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                <tr v-for="lesson in cart" :key="lesson.id">
+                  <td class="cart-subject">{{ lesson.subject }}</td>
+                  <td class="num">Rs {{ lesson.price }}</td>
+                  <td class="num">{{ lesson.quantity }}</td>
+                  <td class="num">Rs {{ lesson.price * lesson.quantity }}</td>
+                  <td>
+                    <button
+                      class="btn btn-danger-ghost btn-sm"
+                      @click="removeLesson(lesson)"
+                    >
+                      Remove
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p class="cart-total">
+            <span>Total Price</span>
+            <strong>Rs {{ calcPrice(cart) }}</strong>
+          </p>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel-title">Checkout Details</h2>
+
+          <form class="checkout-form" @submit.prevent="checkout">
+            <div class="field">
+              <label for="firstName">First Name</label>
+              <input type="text" id="firstName" v-model="firstName" />
+              <p v-if="firstName && !isFirstNameValid" class="field-error">
+                First name must contain only letters.
+              </p>
+            </div>
+
+            <div class="field">
+              <label for="lastName">Last Name</label>
+              <input type="text" id="lastName" v-model="lastName" />
+              <p v-if="lastName && !isLastNameValid" class="field-error">
+                Last name must contain only letters.
+              </p>
+            </div>
+
+            <div class="field">
+              <label for="phoneNumber">Phone Number</label>
+              <input type="text" id="phoneNumber" v-model="phoneNumber" />
+              <p v-if="phoneNumber && !isPhoneValid" class="field-error">
+                Please enter a valid 8-digit phone number.
+              </p>
+            </div>
+
+            <div class="form-actions">
+              <button
+                type="submit"
+                class="btn btn-primary"
+                :disabled="!canCheckout"
+              >
+                {{ isSubmitting ? 'Processing...' : 'Checkout' }}
+              </button>
+              <button
+                type="button"
+                class="btn btn-ghost"
+                @click="toggleShowCart"
+              >
+                Continue Shopping
+              </button>
+            </div>
+          </form>
+
+          <p v-if="orderSubmitted" class="notice-success">
+            Order submitted successfully!
+          </p>
+        </section>
+      </main>
+
+      <!-- lesson page -->
+      <main v-else class="page">
+        <section class="toolbar">
+          <div class="control control-search">
+            <label for="search">Search</label>
+            <div class="search-row">
+              <input
+                id="search"
+                type="text"
+                v-model="searchQuery"
+                placeholder="Search lessons..."
+                @keyup.enter="searchLessons"
+              />
+              <button class="btn btn-primary" @click="searchLessons">
+                Search
+              </button>
+              <button class="btn btn-ghost" @click="clearSearch">Clear</button>
+            </div>
+          </div>
+
+          <div class="control">
+            <label for="teacher">Select Teacher</label>
+            <select
+              id="teacher"
+              v-model="selectedTeacher"
+              @change="fetchTeacherLessons"
+            >
+              <option value="">All Teachers</option>
+              <option
+                v-for="teacher in teachers"
+                :key="teacher.id"
+                :value="teacher.id"
+              >
+                {{ teacher.firstName }} {{ teacher.lastName }}
+              </option>
+            </select>
+          </div>
+
+          <div class="control">
+            <label for="sortBy">Sort by</label>
+            <select id="sortBy" v-model="sortAttribute">
+              <option value="subject">Subject</option>
+              <option value="location">Location</option>
+              <option value="price">Price</option>
+              <option value="availability">Spaces</option>
+            </select>
+          </div>
+
+          <div class="control">
+            <label for="order">Order</label>
+            <select id="order" v-model="sortOrder">
+              <option value="asc">Ascending</option>
+              <option value="desc">Descending</option>
+            </select>
+          </div>
+
+          <button
+            class="btn btn-cart"
+            @click="toggleShowCart"
+            :disabled="cartLength === 0"
+          >
+            <i class="fa fa-shopping-cart"></i>
+            Cart ({{ cartLength }})
+          </button>
+        </section>
+
+        <p v-if="displayedLessons.length === 0" class="empty">
+          No lessons found.
+        </p>
+
+        <div class="lesson-grid">
+          <article
+            v-for="lesson in displayedLessons"
+            :key="lesson.id"
+            class="lesson-card"
+          >
+            <div class="lesson-media">
+              <img
+                class="lesson-image"
+                :src="'https://m01002570.onrender.com' + lesson.image"
+                :alt="lesson.subject"
+              />
+              <span class="lesson-icon"><i :class="lesson.icon"></i></span>
+            </div>
+
+            <div class="lesson-body">
+              <h2 class="lesson-subject">{{ lesson.subject }}</h2>
+
+              <dl class="lesson-meta">
+                <div>
+                  <dt>Price</dt>
+                  <dd>Rs {{ lesson.price }}</dd>
+                </div>
+                <div>
+                  <dt>Location</dt>
+                  <dd>{{ lesson.location }}</dd>
+                </div>
+                <div>
+                  <dt>Spaces</dt>
+                  <dd>{{ lesson.availability }}</dd>
+                </div>
+              </dl>
+
+              <button
+                class="btn btn-primary btn-block"
+                @click="addLesson(lesson)"
+                :disabled="!canAddToCart(lesson)"
+              >
+                Add To Cart
+              </button>
+            </div>
+          </article>
+        </div>
+      </main>
     </div>
 
     <script>
@@ -169,7 +250,7 @@
       const myapp = createApp({
         data() {
           return {
-            message: "Hello Vue!",
+            message: "After School Lessons",
             lessons: [],
             cart: [],
             showCart: false,
@@ -185,6 +266,7 @@
             teachers: [],
             selectedTeacher: "",
             teacherResults: null,
+            theme: document.documentElement.dataset.theme || "dark",
           };
         },
 
@@ -212,27 +294,35 @@
           },
 
           sortedSubjectAsc() {
-            return [...this.lessons].sort((a, b) =>
-              a.subject.localeCompare(b.subject),
-            );
+            function compare(a, b) {
+              return a.subject.localeCompare(b.subject);
+            }
+
+            return [...this.lessons].sort(compare);
           },
 
           sortedSubjectDesc() {
-            return [...this.lessons].sort((a, b) =>
-              b.subject.localeCompare(a.subject),
-            );
+            function compare(a, b) {
+              return b.subject.localeCompare(a.subject);
+            }
+
+            return [...this.lessons].sort(compare);
           },
 
           sortedLocationAsc() {
-            return [...this.lessons].sort((a, b) =>
-              a.location.localeCompare(b.location),
-            );
+            function compare(a, b) {
+              return a.location.localeCompare(b.location);
+            }
+
+            return [...this.lessons].sort(compare);
           },
 
           sortedLocationDesc() {
-            return [...this.lessons].sort((a, b) =>
-              b.location.localeCompare(a.location),
-            );
+            function compare(a, b) {
+              return b.location.localeCompare(a.location);
+            }
+
+            return [...this.lessons].sort(compare);
           },
 
           sortedAvailabilityAsc() {
@@ -353,7 +443,7 @@
         methods: {
           async fetchLessons() {
             try {
-              let url = "http://localhost:3000/lessons";
+              let url = "https://m01002570.onrender.com/lessons";
               let response = await fetch(url);
 
               if (!response.ok) {
@@ -368,7 +458,7 @@
 
           async searchLessons() {
             try {
-              const url = `http://localhost:3000/lessons/search?q=${encodeURIComponent(this.searchQuery)}`;
+              const url = `https://m01002570.onrender.com/lessons/search?q=${encodeURIComponent(this.searchQuery)}`;
 
               const response = await fetch(url);
 
@@ -386,7 +476,9 @@
 
           async fetchTeachers() {
             try {
-              const response = await fetch("http://localhost:3000/teachers");
+              const response = await fetch(
+                "https://m01002570.onrender.com/teachers",
+              );
               if (!response.ok) {
                 throw new Error("Failed to fetch teachers");
               }
@@ -404,7 +496,7 @@
 
             try {
               const response = await fetch(
-                `http://localhost:3000/teachers/${this.selectedTeacher}/lessons`,
+                `https://m01002570.onrender.com/teachers/${this.selectedTeacher}/lessons`,
               );
               if (!response.ok) {
                 throw new Error("Failed to fetch teacher lessons");
@@ -507,7 +599,7 @@
               }
 
               const response = await fetch(
-                `http://localhost:3000/lessons/${lesson.id}`,
+                `https://m01002570.onrender.com/lessons/${lesson.id}`,
                 {
                   method: "PUT",
                   headers: {
@@ -520,6 +612,11 @@
                 throw new Error("Failed to update lesson availability");
               }
             }
+          },
+          toggleTheme() {
+            this.theme = this.theme === "dark" ? "light" : "dark";
+            document.documentElement.dataset.theme = this.theme;
+            localStorage.setItem("theme", this.theme);
           },
 
           checkout() {
@@ -538,7 +635,7 @@
               })),
             };
 
-            fetch("http://localhost:3000/order", {
+            fetch("https://m01002570.onrender.com/order", {
               method: "POST",
               headers: {
                 "Content-Type": "application/json",
