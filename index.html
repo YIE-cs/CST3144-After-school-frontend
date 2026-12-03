@@ -46,7 +46,7 @@
 
         <p>Total Price: {{ calcPrice(cart) }}</p>
 
-       <h1>Checkout Details</h1>
+        <h1>Checkout Details</h1>
         <form @submit.prevent="checkout">
           <label for="firstName">First Name:</label>
           <input type="text" id="firstName" v-model="firstName" />
@@ -76,14 +76,14 @@
           <br /><br />
 
           <button type="submit" :disabled="!canCheckout">
-            Checkout
+            {{isSubmitting ? 'Processing...' : 'Checkout'}}
           </button>
         </form>
 
         <p v-if="orderSubmitted" style="color: green">
           Order submitted successfully!
         </p>
-      </br />
+        <br />
         <button @click="toggleShowCart">Continue Shopping</button>
       </div>
 
@@ -100,6 +100,18 @@
         <button @click="searchLessons">Search</button>
         <button @click="clearSearch">Clear</button>
 
+        <label>Select Teacher:</label>
+        <select v-model="selectedTeacher" @change="fetchTeacherLessons">
+          <option value="">All Teachers</option>
+          <option
+            v-for="teacher in teachers"
+            :key="teacher.id"
+            :value="teacher.id"
+          >
+            {{ teacher.firstName }} {{ teacher.lastName }}
+          </option>
+        </select>
+
         <label>Sort by:</label>
         <select v-model="sortAttribute">
           <option value="subject">Subject</option>
@@ -114,12 +126,10 @@
           <option value="desc">Descending</option>
         </select>
 
-        <p v-if="displayedLessons.length === 0">
-          No lessons found.
-        </p>
+        <p v-if="displayedLessons.length === 0">No lessons found.</p>
 
-        <div v-for="lesson in displayedLessons" :key="lesson.id">   
-                 <br />
+        <div v-for="lesson in displayedLessons" :key="lesson.id">
+          <br />
 
           <i :class="lesson.icon" style="font-size: 40px"></i>
 
@@ -132,9 +142,9 @@
           <p>{{ lesson.availability }}</p>
 
           <img
-          :src="'http://localhost:3000' + lesson.image"
-          :alt="lesson.subject"
-          style="width: 300px; height: 170px; object-fit: cover;"
+            :src="'http://localhost:3000' + lesson.image"
+            :alt="lesson.subject"
+            style="width: 300px; height: 170px; object-fit: cover"
           />
 
           <button @click="addLesson(lesson)" :disabled="!canAddToCart(lesson)">
@@ -167,10 +177,14 @@
             lastName: "",
             phoneNumber: "",
             orderSubmitted: false,
+            isSubmitting: false,
             sortAttribute: "subject",
             sortOrder: "asc",
             searchQuery: "",
             searchResults: null,
+            teachers: [],
+            selectedTeacher: "",
+            teacherResults: null,
           };
         },
 
@@ -198,48 +212,48 @@
           },
 
           sortedSubjectAsc() {
-          return [...this.lessons].sort((a, b) =>
-              a.subject.localeCompare(b.subject)
-          );
+            return [...this.lessons].sort((a, b) =>
+              a.subject.localeCompare(b.subject),
+            );
           },
 
-      sortedSubjectDesc() {
-          return [...this.lessons].sort((a, b) =>
-              b.subject.localeCompare(a.subject)
-          );
+          sortedSubjectDesc() {
+            return [...this.lessons].sort((a, b) =>
+              b.subject.localeCompare(a.subject),
+            );
           },
 
-      sortedLocationAsc() {
-        return [...this.lessons].sort((a, b) =>
-        a.location.localeCompare(b.location)
-          );
+          sortedLocationAsc() {
+            return [...this.lessons].sort((a, b) =>
+              a.location.localeCompare(b.location),
+            );
           },
 
-      sortedLocationDesc() {
-        return [...this.lessons].sort((a, b) =>
-        b.location.localeCompare(a.location)
-          );
+          sortedLocationDesc() {
+            return [...this.lessons].sort((a, b) =>
+              b.location.localeCompare(a.location),
+            );
           },
 
-      sortedAvailabilityAsc() {
-        function compare(a, b) {
-        if (a.availability > b.availability) return 1;
-        else if (a.availability < b.availability) return -1;
-        else return 0;
-          }
+          sortedAvailabilityAsc() {
+            function compare(a, b) {
+              if (a.availability > b.availability) return 1;
+              else if (a.availability < b.availability) return -1;
+              else return 0;
+            }
 
-        return [...this.lessons].sort(compare);
-      },
+            return [...this.lessons].sort(compare);
+          },
 
-      sortedAvailabilityDesc() {
-      function compare(a, b) {
-        if (a.availability < b.availability) return 1;
-        else if (a.availability > b.availability) return -1;
-        else return 0;
-      }
+          sortedAvailabilityDesc() {
+            function compare(a, b) {
+              if (a.availability < b.availability) return 1;
+              else if (a.availability > b.availability) return -1;
+              else return 0;
+            }
 
-    return [...this.lessons].sort(compare);
-    },
+            return [...this.lessons].sort(compare);
+          },
 
           sortedLessons() {
             if (this.sortAttribute === "price") {
@@ -277,16 +291,24 @@
             return this.lessons;
           },
           displayedLessons() {
-            if (this.searchResults === null) {
-              return this.sortedLessons;
+            let lessons = this.sortedLessons;
+
+            if (this.searchResults !== null) {
+              lessons = lessons.filter((lesson) =>
+                this.searchResults.includes(lesson.id),
+              );
             }
 
-            return this.sortedLessons.filter(lesson =>
-              this.searchResults.includes(lesson.id)
-            );
+            if (this.teacherResults !== null) {
+              lessons = lessons.filter((lesson) =>
+                this.teacherResults.includes(lesson.id),
+              );
+            }
+
+            return lessons;
           },
 
-                // Cart length
+          // Cart length
           cartLength() {
             let total = 0;
 
@@ -317,13 +339,15 @@
               this.isLastNameValid &&
               this.isPhoneValid &&
               this.cartLength > 0 &&
-              !this.orderSubmitted
+              !this.orderSubmitted &&
+              !this.isSubmitting
             );
           },
         },
 
         mounted() {
           this.fetchLessons();
+          this.fetchTeachers();
         },
 
         methods: {
@@ -342,29 +366,72 @@
             }
           },
 
-            async searchLessons() {
-              try {
-                const url = `http://localhost:3000/lessons/search?q=${encodeURIComponent(this.searchQuery)}`;
+          async searchLessons() {
+            try {
+              const url = `http://localhost:3000/lessons/search?q=${encodeURIComponent(this.searchQuery)}`;
 
-                const response = await fetch(url);
+              const response = await fetch(url);
 
-                if (!response.ok) {
-                  throw new Error("Failed to search lessons");
-                }
-
-                const results = await response.json();
-
-                this.searchResults = results.map(lesson => lesson.id);
-
-              } catch (error) {
-                console.error("Error searching lessons:", error);
+              if (!response.ok) {
+                throw new Error("Failed to search lessons");
               }
-            },
 
-            clearSearch() {
-              this.searchQuery = "";
-              this.searchResults = null;
-            },
+              const results = await response.json();
+
+              this.searchResults = results.map((lesson) => lesson.id);
+            } catch (error) {
+              console.error("Error searching lessons:", error);
+            }
+          },
+
+          async fetchTeachers() {
+            try {
+              const response = await fetch("http://localhost:3000/teachers");
+              if (!response.ok) {
+                throw new Error("Failed to fetch teachers");
+              }
+              this.teachers = await response.json();
+            } catch (error) {
+              console.error("Error fetching teachers:", error);
+            }
+          },
+
+          async fetchTeacherLessons() {
+            if (this.selectedTeacher === "") {
+              this.teacherResults = null;
+              return;
+            }
+
+            try {
+              const response = await fetch(
+                `http://localhost:3000/teachers/${this.selectedTeacher}/lessons`,
+              );
+              if (!response.ok) {
+                throw new Error("Failed to fetch teacher lessons");
+              }
+              const results = await response.json();
+              this.teacherResults = results.map((lesson) => lesson.id);
+            } catch (error) {
+              console.error("Error fetching teacher lessons:", error);
+            }
+          },
+
+          getTeacherName(lessonId) {
+            const teacher = this.teachers.find((teacher) =>
+              teacher.lessonIds.includes(lessonId),
+            );
+
+            if (teacher) {
+              return teacher.firstName + " " + teacher.lastName;
+            }
+
+            return "Not assigned";
+          },
+
+          clearSearch() {
+            this.searchQuery = "";
+            this.searchResults = null;
+          },
 
           canAddToCart(lesson) {
             if (lesson.availability <= 0) {
@@ -378,6 +445,7 @@
             if (!this.canAddToCart(lesson)) {
               alert("Sorry, this lesson is fully booked.");
             } else {
+              this.orderSubmitted = false;
               let existingLesson = this.cart.find(
                 (item) => item.id === lesson.id,
               );
@@ -404,7 +472,7 @@
 
             return totalPrice;
           },
-           toggleShowCart() {
+          toggleShowCart() {
             this.showCart = !this.showCart;
           },
 
@@ -423,79 +491,82 @@
               this.cart.splice(index, 1);
             }
           },
-           validateForm() {
+          validateForm() {
             return (
-              this.isFirstNameValid &&
-              this.isLastNameValid &&
-              this.isPhoneValid
+              this.isFirstNameValid && this.isLastNameValid && this.isPhoneValid
             );
           },
 
-          async updateAvailability(){
-            for (const item of this.cart){
-              const lesson=this.lessons.find(lesson=>lesson.id===item.id);
+          async updateAvailability() {
+            for (const item of this.cart) {
+              const lesson = this.lessons.find(
+                (lesson) => lesson.id === item.id,
+              );
               if (!lesson) {
-               throw new Error(`Lesson with ID ${item.id} not found`);
-
+                throw new Error(`Lesson with ID ${item.id} not found`);
               }
 
-              const response=await fetch(`http://localhost:3000/lessons/${lesson.id}`,{
-                method:'PUT',
-                headers:{
-                  'Content-Type':'application/json'
+              const response = await fetch(
+                `http://localhost:3000/lessons/${lesson.id}`,
+                {
+                  method: "PUT",
+                  headers: {
+                    "Content-Type": "application/json",
+                  },
+                  body: JSON.stringify({ availability: lesson.availability }),
                 },
-                body:JSON.stringify({availability:lesson.availability})
-              });
-            if (!response.ok) {
-            throw new Error("Failed to update lesson availability");
-          }
-
-
+              );
+              if (!response.ok) {
+                throw new Error("Failed to update lesson availability");
+              }
             }
           },
 
           checkout() {
-    if (!this.validateForm() || !this.canCheckout) {
-        return;
-    }
+            if (!this.validateForm() || !this.canCheckout) {
+              return;
+            }
+            this.isSubmitting = true;
 
-      const newOrder = {
-        name: this.firstName + " " + this.lastName,
-        phoneNumber: this.phoneNumber,
-        lessons: this.cart.map(item => ({
-        lessonId: item.id,
-        subject: item.subject,
-        spaces: item.quantity
-    }))
-      };
+            const newOrder = {
+              name: this.firstName + " " + this.lastName,
+              phoneNumber: this.phoneNumber,
+              lessons: this.cart.map((item) => ({
+                lessonId: item.id,
+                subject: item.subject,
+                spaces: item.quantity,
+              })),
+            };
 
-      fetch("http://localhost:3000/order", {
-          method: "POST",
-          headers: {
-              "Content-Type": "application/json"
+            fetch("http://localhost:3000/order", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify(newOrder),
+            })
+              .then((response) => {
+                if (!response.ok) {
+                  throw new Error("Failed to submit order");
+                }
+
+                return response.json();
+              })
+              .then((data) => {
+                console.log(data);
+                return this.updateAvailability();
+              })
+              .then(() => {
+                this.orderSubmitted = true;
+                this.cart = [];
+              })
+              .catch((error) => {
+                console.error("Error:", error);
+              })
+              .finally(() => {
+                this.isSubmitting = false;
+              });
           },
-          body: JSON.stringify(newOrder)
-      })
-      .then(response => {
-          if (!response.ok) {
-              throw new Error("Failed to submit order");
-          }
-
-          return response.json();
-      })
-      .then(data => {
-          console.log(data);
-          return this.updateAvailability();
-      })
-      .then(() => {
-        this.orderSubmitted = true;
-        this.cart = [];
-      })
-      .catch(error => {
-          console.error("Error:", error);
-      });
-      },
-
         },
       });
 
